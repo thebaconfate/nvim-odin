@@ -5,12 +5,14 @@
 # re-run: anything already in place is skipped.
 # Where mise is installed, it brings the JDK for jdtls, fd and ripgrep (mise/nvim.toml).
 # Other language toolchains (LaTeX, Racket, SBCL, ...) are left to the README: they're big and
-# only needed per filetype. Windows isn't covered either; see the README.
+# only needed per filetype. Where Racket is installed, its LSP (racket-langserver) is installed
+# and updated here too. Windows isn't covered either; see the README.
 #
 #   ./install.sh                     install what's missing
 #   ./install.sh --update            update Neovim to its latest release, then the mise tools,
-#                                    plugins and Mason tools (nothing else), rebuilding Mason's
-#                                    Python tools if mise's Python has moved to a new minor
+#                                    plugins, Mason tools and racket-langserver (nothing else),
+#                                    rebuilding Mason's Python tools if mise's Python has moved
+#                                    to a new minor
 #   ./install.sh --dry-run           only show what would happen; combines with --update
 
 set -euo pipefail
@@ -120,6 +122,33 @@ rebuild_stale_python_tools() {
         echo "    rebuilding failed; open nvim and run :MasonInstall ${stale[*]}"
 }
 
+# racket_langserver isn't in Mason, so raco installs it (Racket itself is left to the README).
+# User packages are kept per Racket version, so after a Racket upgrade (dnf, Homebrew) it's
+# missing until it's installed again for the new version: check it on every run.
+# With --update, an installed one is updated too.
+racket_langserver() {
+    if ! command -v raco >/dev/null 2>&1; then
+        echo "racket-langserver: no Racket here, skipped (see the README)"
+        return 0
+    fi
+    local version
+    version="$(racket -e '(display (version))')"
+    if racket -l racket/base -e '(void (collection-file-path "main.rkt" "racket-langserver"))' \
+        >/dev/null 2>&1; then
+        if ((UPDATE)); then
+            echo "racket-langserver: updating (Racket $version)"
+            run raco pkg update --auto racket-langserver ||
+                echo "    updating failed; run raco pkg update racket-langserver"
+        else
+            echo "racket-langserver: already installed for Racket $version"
+        fi
+    else
+        echo "racket-langserver: installing for Racket $version"
+        run raco pkg install --auto racket-langserver ||
+            echo "    installing failed; run raco pkg install racket-langserver"
+    fi
+}
+
 # The official release build, unpacked to /opt/nvim. Installs use it on Fedora and Debian;
 # --update also uses it on a Mac whose Neovim already lives in /opt/nvim.
 install_nvim_release() {
@@ -156,7 +185,7 @@ latest_nvim_release() {
         sed -E 's|.*/tag/v?||'
 }
 
-# --update: Neovim through whatever installed it, then plugins and Mason tools
+# --update: Neovim through whatever installed it, then plugins, Mason tools and racket-langserver
 update() {
     local current latest nvim_path
     current="$(nvim_version || true)"
@@ -194,10 +223,16 @@ update() {
     echo "plugins: updating"
     run "${headless[@]}" "+Lazy! sync" +qa
     echo
+    # The plugin's build step (:TSUpdate) only starts the parser builds, and the headless run
+    # above quits before they finish, so queries can get ahead of the parsers. Wait here.
+    echo "treesitter parsers: updating"
+    run "${headless[@]}" "+lua require('nvim-treesitter').update():wait(300000)" +qa
+    echo
     rebuild_stale_python_tools
     echo "mason tools: updating"
     run "${headless[@]}" "+Lazy! load mason-tool-installer.nvim" "+MasonToolsUpdateSync" +qa ||
         echo "    some Mason tools failed; open nvim and run :Mason to see which"
+    racket_langserver
 }
 
 if ((UPDATE)); then
@@ -391,6 +426,9 @@ else
         echo "    some Mason tools failed; open nvim and run :Mason to see which"
     echo
 fi
+
+# 6. racket_langserver, where Racket is installed (racket_langserver above)
+racket_langserver
 
 echo
 echo "Done. Still by hand: a Nerd Font in your terminal, and any language toolchains you need"

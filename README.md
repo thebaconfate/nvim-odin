@@ -25,9 +25,11 @@ It installs what's missing and skips the rest, so it's safe to re-run:
 - **npm formatters:** the confirmed ones from [Global npm packages](#global-npm-packages), listed in [`mise/default-npm-packages`](mise/default-npm-packages). That file is linked to `~/.default-npm-packages`, so every Node version mise installs later gets them too; global npm packages otherwise stay behind with the old version.
 - **`~/.config/nvim`:** linked to the clone. An existing config is moved to `nvim.bak` first.
 - **Plugins and Mason tools:** installed headlessly. LSP servers follow on the first real start.
+- **`racket-langserver`, when Racket is installed:** through `raco`, since Mason doesn't have it. Racket keeps user packages per version, so after a Racket upgrade it's installed again for the new one.
 
 When a new Neovim comes out, `install.sh --update` updates it where it was installed (the
-release build in `/opt/nvim`, or Homebrew), then the mise tools, plugins and Mason tools.
+release build in `/opt/nvim`, or Homebrew), then the mise tools, plugins, Mason tools and
+`racket-langserver`.
 `lazy-lock.json` isn't committed: each machine keeps its own, and `:Lazy restore` rolls back to
 it after an update that breaks something.
 
@@ -137,11 +139,13 @@ If in doubt, skip the unconfirmed block, run `:Mason` / `:checkhealth vim.lsp` o
 
 #### Racket
 
-`racket_langserver` **is confirmed to require manual installation** — Mason does not provide it. Install [DrRacket](https://racket-lang.org/) (which ships `raco`), make sure `raco` is on your `PATH`, then:
+`racket_langserver` isn't in Mason. Install [DrRacket](https://racket-lang.org/) (which ships `raco`) and make sure `raco` is on your `PATH`; `install.sh` then installs the langserver, and `--update` updates it. By hand:
 
 ```bash
 raco pkg install racket-langserver
 ```
+
+Racket keeps user packages per version (`~/.local/share/racket/<version>/`), so a Racket upgrade leaves the langserver behind and the LSP quits with `collection not found … racket-langserver`. Re-running `install.sh` (or `mise run update`) installs it for the new version.
 
 Other optional extras:
 
@@ -189,7 +193,7 @@ sudo ln -sfn $(brew --prefix openjdk)/libexec/openjdk.jdk /Library/Java/JavaVirt
 
 Same global npm packages as the Fedora section above apply here too — `prettier`, `@fsouza/prettierd`, and `prettier-plugin-astro` are confirmed necessary; `vscode-langservers-extracted` and `dockerfile-language-server-nodejs` are an educated guess Mason may already handle on its own.
 
-For Racket, install [DrRacket](https://racket-lang.org/) (bundles `raco`) rather than a Homebrew package — this one **is** confirmed manual — then run `raco pkg install racket-langserver`.
+For Racket, install [DrRacket](https://racket-lang.org/) (bundles `raco`) rather than a Homebrew package; `install.sh` then installs `racket-langserver` (see [Racket](#racket) above).
 
 Other optional extras:
 
