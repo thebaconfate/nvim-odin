@@ -224,6 +224,11 @@ update() {
     echo "plugins: updating"
     run "${headless[@]}" "+Lazy! sync" +qa
     echo
+    # The plugin's build step (:TSUpdate) only starts the parser builds, and the headless run
+    # above quits before they finish, so queries can get ahead of the parsers. Wait here.
+    echo "treesitter parsers: updating"
+    run "${headless[@]}" "+lua require('nvim-treesitter').update():wait(300000)" +qa
+    echo
     rebuild_stale_python_tools
     echo "mason tools: updating"
     run "${headless[@]}" "+Lazy! load mason-tool-installer.nvim" "+MasonToolsUpdateSync" +qa ||
