@@ -120,6 +120,7 @@ rebuild_stale_python_tools() {
     # Headless, :MasonInstall waits until the installs are done
     run "${headless[@]}" "+MasonUninstall ${stale[*]}" "+MasonInstall ${stale[*]}" +qa ||
         echo "    rebuilding failed; open nvim and run :MasonInstall ${stale[*]}"
+    echo
 }
 
 # racket_langserver isn't in Mason, so raco installs it (Racket itself is left to the README).
@@ -232,6 +233,7 @@ update() {
     echo "mason tools: updating"
     run "${headless[@]}" "+Lazy! load mason-tool-installer.nvim" "+MasonToolsUpdateSync" +qa ||
         echo "    some Mason tools failed; open nvim and run :Mason to see which"
+    echo
     racket_langserver
 }
 
