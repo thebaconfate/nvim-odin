@@ -20,6 +20,9 @@ return {
             italic_variables = false,
         })
         vim.cmd.colorscheme("vscode")
+        -- vscode.nvim #253 turned plain variables white; VS Code's Dark+ has them light blue.
+        -- Drop this if upstream reverts it: https://github.com/Mofiqul/vscode.nvim/issues/254
+        vim.api.nvim_set_hl(0, "@variable", { link = "@variable.member" })
         -- vscode.nvim styles every BlinkCmp* group except this one. Link it to the
         -- theme's struck-through nvim-cmp group so deprecated items stay crossed out.
         vim.api.nvim_set_hl(0, "BlinkCmpLabelDeprecated", { link = "CmpItemAbbrDeprecated" })
